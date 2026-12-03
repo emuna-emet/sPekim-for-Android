@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'il.haalfasi.spekim'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'il.haalfasi.spekim'
+        minSdk 21
+        targetSdk 34
+        // מספר הבנייה עולה בכל בנייה ב-GitHub, כדי שעדכון יותקן מעל הקודם בלי למחוק נתונים
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    // מפתח חתימה קבוע (בתוך הריפו): כל גרסה חתומה באותו מפתח – אפשר לעדכן בלי להסיר
+    signingConfigs {
+        spekim {
+            storeFile file('spekim.p12')
+            storeType 'pkcs12'
+            storePassword 'spekim-android'
+            keyAlias System.getenv('SPK_ALIAS') ?: 'spekim'
+            keyPassword 'spekim-android'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.spekim
+        }
+        debug {
+            signingConfig signingConfigs.spekim
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
