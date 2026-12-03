@@ -23,14 +23,27 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: שם המפתח בקובץ החתימה
+      - name: מפתח החתימה (מהסודות של הריפו)
+        env:
+          SPK_KEYSTORE: ${{ secrets.SPK_KEYSTORE }}
+          SPK_PASSWORD: ${{ secrets.SPK_PASSWORD }}
         run: |
-          ALIAS=$(keytool -list -keystore app/spekim.p12 -storetype PKCS12 -storepass spekim-android | grep -i 'PrivateKeyEntry' | head -1 | cut -d, -f1)
-          echo "alias: $ALIAS"
+          if [ -z "$SPK_KEYSTORE" ] || [ -z "$SPK_PASSWORD" ]; then
+            echo "::error::חסרים הסודות SPK_KEYSTORE / SPK_PASSWORD (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          echo "$SPK_KEYSTORE" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/spekim.p12"
+          ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/spekim.p12" -storetype PKCS12 -storepass "$SPK_PASSWORD" | grep -i 'PrivateKeyEntry' | head -1 | cut -d, -f1)
           echo "SPK_ALIAS=$ALIAS" >> "$GITHUB_ENV"
+          echo "SPK_KEYSTORE_FILE=$RUNNER_TEMP/spekim.p12" >> "$GITHUB_ENV"
+          echo "SPK_PASSWORD=$SPK_PASSWORD" >> "$GITHUB_ENV"
 
       - name: בנייה
         run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: מחיקת המפתח מהמכונה
+        if: always()
+        run: rm -f "$RUNNER_TEMP/spekim.p12"
 
       - name: הכנת הקובץ
         run: cp app/build/outputs/apk/release/app-release.apk Spekim.apk

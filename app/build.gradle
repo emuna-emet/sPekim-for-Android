@@ -15,14 +15,15 @@ android {
         versionName '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
     }
 
-    // מפתח חתימה קבוע (בתוך הריפו): כל גרסה חתומה באותו מפתח – אפשר לעדכן בלי להסיר
+    // מפתח חתימה קבוע – לא נמצא בריפו. ב-GitHub הוא מגיע מהסודות SPK_KEYSTORE / SPK_PASSWORD.
+    // כל גרסה חתומה באותו מפתח – אפשר לעדכן בלי להסיר ובלי לאבד נתונים.
     signingConfigs {
         spekim {
-            storeFile file('spekim.p12')
+            storeFile file(System.getenv('SPK_KEYSTORE_FILE') ?: 'spekim.p12')
             storeType 'pkcs12'
-            storePassword 'spekim-android'
+            storePassword System.getenv('SPK_PASSWORD') ?: ''
             keyAlias System.getenv('SPK_ALIAS') ?: 'spekim'
-            keyPassword 'spekim-android'
+            keyPassword System.getenv('SPK_PASSWORD') ?: ''
         }
     }
 
